@@ -69,6 +69,45 @@ void Game::init() {
               << " Red = wanderer, Orange = chaser (touching them costs a life)\n"
               << " Pink = +1 life | R = restart\n\n";
     loadLevel(0);
+    buildOverlays();
+    syncOverlays();
+}
+
+// ---------------------------------------------------------------
+// Overlays: pixel-space UI. HUD sits on the top wall row (32 px tall,
+// 16 px characters -> y = 8 centres the text). The red life squares
+// (left) and yellow coin squares (right) are still drawn in render().
+// ---------------------------------------------------------------
+void Game::buildOverlays() {
+    // coin icon (falls back to a checkerboard if assets/coin.bmp is missing)
+    addOverlay<gfx_overlay>(372.0f, 0.0f, 32.0f, 32.0f, "assets/coin.bmp");
+
+    scoreText = addOverlay<text_overlay>(412.0f, 8.0f, "SCORE: 0", 1.0f, 1.0f, 0.2f);
+    levelText = addOverlay<text_overlay>(640.0f, 8.0f, "LEVEL 1", 1.0f, 1.0f, 1.0f);
+
+    restartButton = addOverlay<button_overlay>(800.0f, 2.0f, 130.0f, 28.0f, "RESTART",
+                                               [this]() { restart(); });
+
+    // end-screen message, centred on the coloured band; hidden while playing
+    stateText = addOverlay<text_overlay>(0.0f, 344.0f, "", 1.0f, 1.0f, 1.0f);
+    stateText->setVisible(false);
+}
+
+void Game::syncOverlays() {
+    if (scoreText) scoreText->setText("SCORE: " + std::to_string(score));
+    if (levelText) levelText->setText("LEVEL " + std::to_string(level + 1));
+
+    if (stateText) {
+        if (state == GameState::Playing) {
+            stateText->setVisible(false);
+        } else {
+            std::string msg = (state == GameState::Won) ? "YOU WIN!  PRESS R" : "GAME OVER  PRESS R";
+            stateText->setText(msg);
+            float screenW = (float)(gridCols * tileSize);
+            stateText->setPos((screenW - msg.size() * Renderer::char_px) / 2.0f, 344.0f);
+            stateText->setVisible(true);
+        }
+    }
 }
 
 // ----------------------------------------------------------------
@@ -126,8 +165,12 @@ void Game::removeDead() {
 // ----------------------------------------------------------------
 void Game::update(float dt) {
     Input_manager input;
-    if (input.is_pressed('R')) { restart(); return; }
-    if (state != GameState::Playing) return;
+    if (input.is_pressed('R')) { restart(); syncOverlays(); return; }
+
+    // overlays always update (the RESTART button must work on the end screens too)
+    for (auto& o : overlays) o->update(dt);
+
+    if (state != GameState::Playing) { syncOverlays(); return; }
 
     // 1. every entity runs ITS OWN update() -> polymorphism
     for (size_t i = 0; i < entities.size(); ++i)
@@ -147,6 +190,8 @@ void Game::update(float dt) {
             loadLevel(level + 1);
         }
     }
+
+    syncOverlays();     // keep score / level / end-screen text up to date
 }
 
 // ----------------------------------------------------------------
@@ -234,4 +279,8 @@ void Game::render(Renderer& renderer) {
             for (int x = 0; x < gridCols; ++x)
                 renderer.draw_colored_rect(x, y, r, g, 0.1f, 1.0f);
     }
+
+    // overlays go LAST so they appear on top of the grid, HUD squares and end band
+    for (auto& o : overlays)
+        o->render(renderer);
 }

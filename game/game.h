@@ -3,6 +3,7 @@
 #include "Renderer.h"
 #include "entity.h"
 #include "entities.h"
+#include "Overlay.h"
 #include <vector>
 #include <string>
 #include <memory>
@@ -29,11 +30,21 @@ private:
     int spawnX = 1, spawnY = 1;
     bool levelChangeRequested = false;
 
-    void loadLevel(int index);        // builds entities from a text map
+    // ---------- overlays (screen-space UI drawn on top of the grid) ----------
+    std::vector<std::unique_ptr<Overlay>> overlays;  // Game owns every overlay
+    text_overlay*   scoreText = nullptr;             // NOT owned(point into `overlays`)
+    text_overlay*   levelText = nullptr;
+    text_overlay*   stateText = nullptr;             // "GAME OVER"/"YOU WIN"
+    button_overlay* restartButton = nullptr;
+
+    void loadLevel(int index);        // buids entities from a text map
     void clearLevel();
     void flushPending();
     void removeDead();
     void restart();
+
+    void buildOverlays();             // creates all overlys once (called from init)
+    void syncOverlays();              // refreshess their text/visibility from the game state
 
 public:
     Game(int W, int H, int tileSize);
@@ -52,6 +63,14 @@ public:
     T* spawn(Args&&... args) {                               // spawn<Coin>(x, y)
         T* raw = new T(std::forward<Args>(args)..., Board);
         pending.push_back(std::unique_ptr<Entity>(raw));
+        return raw;
+    }
+
+    // Creates any Overlay subclass: addOverlay<text_overlay>(x, y, "hi")
+    template <typename T, typename... Args>
+    T* addOverlay(Args&&... args) {
+        T* raw = new T(std::forward<Args>(args)...);
+        overlays.push_back(std::unique_ptr<Overlay>(raw));
         return raw;
     }
 
