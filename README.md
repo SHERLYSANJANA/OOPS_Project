@@ -262,3 +262,135 @@ Game Look:
 
 
 <img width="1597" height="897" alt="image" src="https://github.com/user-attachments/assets/c01a6a96-f645-45c7-bb67-7e9c749d48a3" />
+
+
+END-SEM VERSION OF PROJECT
+# Changes: sprites, visuals and exit gate
+
+This file lists only the changes made while adding sprites to the game. Nothing else in the project was changed on purpose.
+
+## What the game looks like now
+
+| In the game | Drawn as |
+|---|---|
+| Player (`P`) | Blue-coat character. Idle and walk animations, flips to face left or right |
+| Chaser (`E`) | Green ogre. Idle animation, attack animation when within 1 tile of the player, always faces the player |
+| Red enemy (`R`) | The blue reaper |
+| Walls (`#`) | Grey rocks with green grass and leaves (3 variants, picked by tile position) |
+| Coins (`C`) | Spinning gold coin |
+| Potion (`H`) | Red heart |
+| Exit (`X`) | Stone gate. Barred with a padlock while coins are left, glowing green once all are collected |
+| Lives (HUD, top left) | Red hearts |
+| Coins left (HUD, top right) | Small gold coins |
+| Floor | Light sand colour, grid lines kept on top |
+
+The gate and the coin were drawn from scratch (no art was provided for them). The other sprites come from the images that were supplied.
+
+## Files changed
+
+### `game/game.cpp` (replaced)
+- Loads one sprite image at start-up and draws every sprite from it.
+- New helpers at the top of the file: `drawFrame()` (a frame standing on the bottom of a tile), `drawPx()` (a sprite at pixel position, used for hearts and coins) and `drawEntity()` (picks the sprite for each entity type). Entities without a sprite fall back to their own box.
+- Animation state kept as file-level `static` variables: `animClock`, `walkLeft`, `lastPX`, `lastPY`, `lookRight`. The walk animation plays for 0.25 s after each step.
+- Alpha blending is switched on while the world is drawn (sokol_gl draws with blending off by default, which would show transparent pixels as solid boxes). It is switched back off before the end band and overlays.
+- Floor: a sand-coloured rectangle is drawn before the grid lines (`0.84f, 0.78f, 0.64f` in `Game::render`).
+- HUD: lives are hearts, coins left are small coins.
+- The player blinks while invulnerable (same behaviour as before, now done for the sprite).
+
+### `game/sprites_data.h` (new)
+- All sprites packed into one 160x304 PNG, stored inside the program as a byte array. No `assets` folder is needed for sprites. This is a generated file, so don't edit it by hand.
+
+### `engine/graphics/Texture.h` and `Texture.cpp` (replaced)
+- `loadfromfile` now uses `stb_image`, so PNG files with transparency load correctly (the old loader only read 32-bit BMP, with swapped colour channels).
+- New `loadfrommemory(data, size)`, used for the built-in sprite image.
+- New private `makefrompixels()` shared by both loaders. `create_default()` is unchanged.
+
+### `engine/graphics/stb_image.h` (new)
+- The single-file image decoder used by `Texture.cpp`.
+
+### `game/entity.h` and `game/entity.cpp` (rebuilt)
+- These were accidentally overwritten earlier and then rebuilt from how the rest of the code uses the base class. Behaviour:
+  - `Entity` has `update(float, Game&)`, `onCollision(Entity&, Game&)` and `blocksMovement()`.
+  - `blocksMovement()` follows the grid's own rule for the entity's tile type.
+  - `isAlive()` and `kill()` handle removal.
+  - The destructor frees the entity's grid tile, but only if the tile still shows that entity's type.
+  - `colored_entity` and `textured_entity` are unchanged.
+
+### Not changed
+- `Renderer.h` / `Renderer.cpp` (net unchanged, see Overlays below), `game.h`, `entities.h` / `entities.cpp`, `Overlay.*`, `Gridmanager.*`, `CMakeLists.txt`.
+- `assets/coin.bmp` still loads from the `assets` folder for the coin icon in the top bar.
+
+## Gameplay changes
+
+- **The exit gate ends the game.** Stepping onto the gate after collecting every coin shows a green band with `GAME OVER  YOU ESCAPED!  PRESS R`, and the player disappears into the gate. Level 2 can no longer be reached. To get level progression back, remove the `state = GameState::Won` gate check in `Game::update` and restore the old `levelChangeRequested` block.
+- **Gate hint.** Standing next to the gate while coins are left shows `COLLECT ALL COINS FIRST!` on a dark strip near the bottom.
+- The death screen is unchanged (red band, `GAME OVER  PRESS R`).
+
+## Overlays (UI)
+
+The overlay classes themselves (`engine/graphics/Overlay.*`: `text_overlay`, `button_overlay`, `gfx_overlay`) were **not changed**. What changed is how `game.cpp` uses them.
+
+### The overlays in the game (set up in `Game::buildOverlays`)
+
+| Overlay | Type | Position | What it does |
+|---|---|---|---|
+| Coin icon | `gfx_overlay` | top bar, x=372 | Loads `assets/coin.bmp`; shows a checkerboard if the file is missing |
+| `scoreText` | `text_overlay` | top bar, x=412 | `SCORE: n`, yellow |
+| `levelText` | `text_overlay` | top bar, x=640 | `LEVEL n`, white |
+| `restartButton` | `button_overlay` | top bar, x=800 | `RESTART`, calls `restart()` |
+| `stateText` | `text_overlay` | centred, hidden by default | End-screen message (and now the gate hint) |
+
+They are all updated every frame (so the RESTART button works on the end screens too), refreshed by `Game::syncOverlays()`, and drawn last in `Game::render()`, on top of the world, HUD and end band.
+
+### What we changed about them
+
+- **`stateText` now has two jobs.** Besides the end-screen message, it shows `COLLECT ALL COINS FIRST!` (centred near the bottom, y=622) while the player stands next to the gate and coins are still left. The logic is in `Game::syncOverlays()`.
+- **End message changed.** Finishing through the gate now reads `GAME OVER  YOU ESCAPED!  PRESS R`. The death message (`GAME OVER  PRESS R`) is unchanged.
+- **Dark strip behind the hint.** The overlay text is white, which can't be read on the new sand floor, so `Game::render()` draws a semi-transparent black strip (`draw_colored_rect_px`) just before the overlays. It only appears while the hint is showing.
+- **Draw order is unchanged.** Overlays are still drawn last. Blending is switched off again before them, so they render exactly as before.
+- **Top bar is unaffected by the floor change.** The first row is wall tiles (rocks), so `SCORE`, `LEVEL` and the button still sit on a dark-enough background. Only the new hint needed its own strip.
+- **HUD pieces that are not overlays.** The lives (hearts) and coins-left (small coins) are drawn directly in `Game::render()`, as the red and yellow squares were before.
+- **`coin.bmp` loading.** `gfx_overlay` loads its image through `texture::loadfromfile`, which now uses `stb_image` (see `Texture.*` above). BMP files load with correct colours as before, and PNG works too. The top-bar icon still shows the magenta/yellow checkerboard unless `assets/coin.bmp` exists next to the executable. It does not use the new spinning-coin sprite.
+
+### Engine functions the overlays rely on (unchanged)
+
+`Renderer::draw_text`, `draw_colored_rect_px`, `draw_textured_rect_px`, and the constants `char_px` (12 px) and `char_h` (16 px). Earlier in the process `Renderer.h` and `Renderer.cpp` were overwritten by mistake, which broke the build of `Overlay.cpp`. They were restored to the original versions, so the net change to `Renderer.*` is none.
+
+## Sprite sizes (tiles are 32 px)
+
+| Sprite | Size of one frame | Frames |
+|---|---|---|
+| Player idle / walk | 24x40 | 5 each |
+| Chaser idle / attack | 39x40 | 4 each |
+| Reaper | 46x40 | 1 |
+| Heart | 24x21 | 1 |
+| Wall | 32x32 | 3 variants |
+| Gate | 40x40 | 2 (barred, open) |
+| Coin | 24x24 | 6 (spin) |
+
+## Things you can tweak (all in `game/game.cpp`)
+
+| What | Where |
+|---|---|
+| How tall characters are | the `1.25f` values in `drawEntity` (in tiles) |
+| Animation speeds | the multipliers in `drawEntity`, such as `animClock * 12` |
+| Floor colour | `0.84f, 0.78f, 0.64f` in `Game::render` |
+| Gate hint text | `COLLECT ALL COINS FIRST!` in `Game::syncOverlays` |
+| Sprite positions in the image | the `SPR_...` table near the top |
+
+## Building
+
+Run from the folder that contains `CMakeLists.txt`:
+
+```powershell
+Remove-Item -Recurse -Force build
+cmake -S . -B build -G "MinGW Makefiles"
+cmake --build build
+```
+
+The `Remove-Item` step matters if the `build` folder was copied from another computer, because its cached paths won't match.
+
+## Notes
+
+- `Texture.cpp` keeps the line `img_desc.data.mip_levels[0]` from the original code. Newer versions of sokol renamed this field, so it would need updating if sokol is upgraded.
+- The sprite image is generated from the source PNGs. If the artwork changes, `sprites_data.h` has to be regenerated.
