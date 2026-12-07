@@ -1,0 +1,12 @@
+{
+ "frame_size": [
+  67,
+  111
+ ],
+ "animations": {
+  "idle": 5,
+  "walk": 5,
+  "run": 5,
+  "jump": 5
+ }
+}
