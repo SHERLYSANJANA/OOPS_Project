@@ -286,6 +286,24 @@ This file lists only the changes made while adding sprites to the game. Nothing 
 
 The gate and the coin were drawn from scratch (no art was provided for them). The other sprites come from the images that were supplied.
 
+## File paths
+
+Project root (taken from your build log):
+`C:\Users\Sherly Sanjana.A\Downloads\OOPS_Project-main\OOPS_Project-main`
+
+| Path from the project root | Status |
+|---|---|
+| `game\game.cpp` | replaced |
+| `game\sprites_data.h` | new |
+| `game\entity.h` | rebuilt |
+| `game\entity.cpp` | rebuilt |
+| `engine\graphics\Texture.h` | replaced |
+| `engine\graphics\Texture.cpp` | replaced |
+| `engine\graphics\stb_image.h` | new |
+| `README_changes.md` | new (this file) |
+
+Full example: `C:\Users\Sherly Sanjana.A\Downloads\OOPS_Project-main\OOPS_Project-main\game\game.cpp`
+
 ## Files changed
 
 ### `game/game.cpp` (replaced)
