@@ -2,9 +2,12 @@
 #include <fstream>
 #include <vector>
 
+<<<<<<< HEAD
 #define STB_IMAGE_IMPLEMENTATION
 #include "stb_image.h"
 
+=======
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c
 #include "Texture.h"
 
 
@@ -64,18 +67,53 @@ sg_view texture::getView() {
 }
 
 //-------------------------------------------------------------
+<<<<<<< HEAD
 // uploads w*h RGBA pixels (top row first) to the GPU
 bool texture::makefrompixels(const unsigned char* rgba, int w, int h) {
     destroy();
     widht = w;
     height = h;
+=======
+//this thing i copied so it may have issues
+// Expects a 32-bit uncompressed BMP.
+bool texture::loadfromfile(const char* filepath) {
+    std::ifstream file(filepath, std::ios::binary);
+    if (!file) {
+        return false;
+    }
+
+    char header[54];
+    file.read(header, 54);
+    if (file.gcount() < 54) {
+        return false;
+    }
+    if (header[0] != 'B' || header[1] != 'M') {
+        return false;
+    }
+    int dataOffset = 0;
+    std::memcpy(&widht, &header[18], 4);
+    std::memcpy(&height, &header[22], 4);
+    std::memcpy(&dataOffset, &header[10], 4);
+    if (widht <= 0 || height <= 0) {
+        return false;
+    }
+    // Read raw pixel data directly into a vector
+    file.seekg(dataOffset, std::ios::beg);
+    std::vector<unsigned char> pixels(widht * height * 4);
+    file.read(reinterpret_cast<char*>(pixels.data()), pixels.size());
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c
 
     sg_image_desc img_desc = {};
     img_desc.width = widht;
     img_desc.height = height;
     img_desc.pixel_format = SG_PIXELFORMAT_RGBA8;
+<<<<<<< HEAD
     img_desc.data.mip_levels[0].ptr = rgba;
     img_desc.data.mip_levels[0].size = (size_t)w * h * 4;
+=======
+    img_desc.data.mip_levels[0].ptr = pixels.data();
+    img_desc.data.mip_levels[0].size = pixels.size();
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c
     img = sg_make_image(&img_desc);
 
     sg_view_desc view_desc = {};
@@ -88,6 +126,7 @@ bool texture::makefrompixels(const unsigned char* rgba, int w, int h) {
     sampler = sg_make_sampler(&sampler_desc);
     return true;
 }
+<<<<<<< HEAD
 
 // Loads PNG / BMP / JPG with stb_image (keeps transparency).
 bool texture::loadfromfile(const char* filepath) {
@@ -112,3 +151,6 @@ bool texture::loadfrommemory(const unsigned char* data, int size) {
     return ok;
 }
 //-------------------------------------------------
+=======
+//-------------------------------------------------
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c

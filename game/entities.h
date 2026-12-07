@@ -72,4 +72,8 @@ public:
     void update(float dt, Game& game) override;
 private:
     bool open = false;
+<<<<<<< HEAD
 };
+=======
+};
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c

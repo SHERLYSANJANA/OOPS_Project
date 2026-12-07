@@ -52,4 +52,8 @@ textured_entity::textured_entity(int x1, int y1, TileType type, texture t, Grid&
 }
 void textured_entity::render(float TileSize, Renderer& renderer) {
     renderer.draw_textured_rect(Entity::getX(), Entity::getY(), tex);
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c

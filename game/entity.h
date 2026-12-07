@@ -50,4 +50,8 @@ class textured_entity : public Entity {
 public:
     textured_entity(int x, int y, TileType type, texture t, Grid& board);
     void render(float TileSize, Renderer& r);
+<<<<<<< HEAD
 };
+=======
+};
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c

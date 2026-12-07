@@ -112,4 +112,8 @@ void Exit::render(float tileSize, Renderer& rd) {
 void Exit::onCollision(Entity& other, Game& game) {
     if (other.get_type() != TileType::Player) return;
     if (game.coinsRemaining() == 0) game.requestNextLevel();
+<<<<<<< HEAD
 }
+=======
+}
+>>>>>>> 5e6d9b78f90b4508d4854af02f66387a2532515c
