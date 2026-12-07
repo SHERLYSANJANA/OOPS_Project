@@ -412,3 +412,5 @@ The `Remove-Item` step matters if the `build` folder was copied from another com
 
 - `Texture.cpp` keeps the line `img_desc.data.mip_levels[0]` from the original code. Newer versions of sokol renamed this field, so it would need updating if sokol is upgraded.
 - The sprite image is generated from the source PNGs. If the artwork changes, `sprites_data.h` has to be regenerated.
+
+<img width="1597" height="877" alt="image" src="https://github.com/user-attachments/assets/7bc80c9a-ce18-4627-81db-02fe64ecb375" />
